@@ -56,6 +56,7 @@ export function onDataChange(fn: () => void) {
 export const api = {
   register: (b: { name: string; nim: string; email: string; password: string }) => http<{ user: User }>('POST', '/auth/register', b),
   login: (b: { userId: string; password: string; role: Role }) => http<AuthPayload>('POST', '/auth/login', b),
+  logout: () => http<{ ok: true }>('POST', '/auth/logout'),
   user: (id: string) => http<User>('GET', `/users/${id}`),
 
   activeSession: () => http<Session>('GET', '/sessions/active'),

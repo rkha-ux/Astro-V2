@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
-import { auth } from '../../lib/api';
+import { api, auth } from '../../lib/api';
 import type { User } from '../../lib/types';
 import { Wordmark } from './primitives';
 
 const ROLE_LABEL = { praktikan: 'Praktikan', asprak: 'Asprak', aslab: 'Asst. Lab' } as const;
 
 export function AppShell({ user, children }: { user: User | null; children: ReactNode }) {
-  const logout = () => {
+  const logout = async () => {
+    await api.logout().catch(() => {}); // revoke the token on the server; sign out locally either way
     auth.clear();
     window.location.href = '/login';
   };

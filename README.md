@@ -1,13 +1,42 @@
-# Asprak Queue & Seat Gen — frontend
+# Asprak Queue & Seat Gen
 
 Practicum help queue and automatic seat generator for the Informatics lab (Lab 3.2).
-Astro + React islands + Tailwind CSS v4.
+
+- **Frontend** (repo root): Astro + React islands + Tailwind CSS v4.
+- **Backend** (`backend/`): Python FastAPI REST API with an in-memory JSON/dict store.
+- They talk over **HTTP** (JSON REST, `fetch` on the frontend, `Authorization: Bearer <token>`).
+
+```
+Browser (Astro + React)  --HTTP/JSON-->  FastAPI  -->  in-memory dict (users, sessions, tickets, tokens)
+     localhost:4321                       localhost:8000/api
+```
+
+## Run it
+
+Backend (Python 3.11+):
+
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs (Swagger): http://localhost:8000/docs
+
+Frontend (Node 22+), in a second terminal at the repo root:
 
 ```
 npm install
-npm run dev        # http://localhost:4321
-npm run build      # static output in dist/
+copy .env.example .env         # macOS/Linux: cp .env.example .env
+npm run dev                    # http://localhost:4321
 ```
+
+`.env` sets `PUBLIC_API_URL=http://localhost:8000/api`. Leave it empty and the frontend uses an
+in-browser mock (`src/lib/mock-server.ts`) with the same routes, so the UI also runs without Python.
+
+Backend tests: `cd backend && pip install -r requirements-dev.txt && pytest` (17 tests over HTTP).
 
 ## Screens
 
@@ -19,37 +48,44 @@ npm run build      # static output in dist/
 | `/dashboard/asprak` | Asprak | Group roster CRUD, Generate Kursi Otomatis, floor plan, live FIFO queue with resolve |
 | `/dashboard/aslab` | Asst. Lab | Room KPIs, global floor plan, global queue with reassign, sessions CRUD, student→asprak groups |
 
-## Backend / mock
+## API
 
-All screens call `src/lib/api.ts`, which uses plain REST over `fetch`:
+All routes are under `/api`. Errors always come back as `{"message": "..."}` (Indonesian, shown in the UI).
+Everything except register, login and health needs `Authorization: Bearer <token>` from `/auth/login`.
 
-- **`PUBLIC_API_URL` set** (e.g. in `.env`: `PUBLIC_API_URL=http://localhost:8000/api`) → real backend.
-- **Not set** → the same requests go to `src/lib/mock-server.ts`, an in-memory dict mirrored to
-  `localStorage`. Open the praktikan and asprak dashboards in two tabs: a raised hand shows up on the
-  asprak side within ~2 s. To reset the mock data, clear the site's localStorage key `aqsg.mockdb.v1`.
+| Method & path | Who may call it | What it does |
+|---|---|---|
+| `POST /auth/register` | anyone | Create a praktikan account |
+| `POST /auth/login` | anyone | `{userId, password, role}` → `{token, user}` |
+| `POST /auth/logout` · `GET /auth/me` | signed in | Revoke the token · current user |
+| `GET /users/:id` · `GET /aspraks` | signed in | One user · all aspraks |
+| `GET /sessions` · `GET /sessions/active` | signed in | All sessions · the active one |
+| `POST /sessions` · `PATCH /sessions/:id` · `DELETE /sessions/:id` | Asst. Lab | Session CRUD; `{active: true}` makes it the only active session |
+| `GET /students?asprakId=` | Asprak, Asst. Lab | Roster |
+| `POST /students` · `PATCH /students/:id` · `DELETE /students/:id` | Asprak (own group), Asst. Lab | Roster CRUD; only Asst. Lab changes `asprakId` |
+| `GET /seats` · `POST /seats/generate {asprakId}` | signed in · Asprak (own group), Asst. Lab | Lab map · seat a group in one block near the assistant desk |
+| `GET /queue?asprakId=` | signed in | FIFO queue with positions (students see other students by PC only) |
+| `GET /queue/student/:id` | that student, staff | The student's open ticket or `null` |
+| `POST /queue {studentId}` | that student, staff | Raise a hand (one open ticket per student) |
+| `DELETE /queue/:id` | ticket owner, staff | Cancel the call |
+| `POST /queue/:id/resolve` | its Asprak, Asst. Lab | Mark helped |
+| `PATCH /queue/:id {asprakId}` | Asst. Lab | Reassign to another Asprak |
+| `GET /stats` | signed in | Students present, active tickets, aspraks on duty |
+| `GET /health` · `POST /dev/reset` | anyone | Health check · restore demo data (turn off with `ENABLE_RESET=0`) |
 
-Endpoints the frontend expects (the mock implements them all):
+Passwords are stored as PBKDF2-SHA256 hashes; tokens are random and kept in memory.
+All data, including sign-ins, resets when the backend restarts.
 
-```
-POST   /auth/register            POST /auth/login           GET /users/:id
-GET    /sessions                 GET  /sessions/active      POST /sessions
-PATCH  /sessions/:id             DELETE /sessions/:id
-GET    /aspraks
-GET    /students?asprakId=       POST /students             PATCH /students/:id   DELETE /students/:id
-GET    /seats                    POST /seats/generate {asprakId}
-GET    /queue?asprakId=          POST /queue {studentId}    GET /queue/student/:id
-POST   /queue/:id/resolve        DELETE /queue/:id          PATCH /queue/:id {asprakId}
-GET    /stats
-```
+## Demo accounts
 
-Seed accounts (mock only; the password is `SEED_PASSWORD` in `src/lib/mock-server.ts`, and
-the login page has an "Isi akun demo" button that fills it in):
+Seeded in both the backend and the mock. The password is `SEED_PASSWORD` in `backend/app/store.py`,
+and the login page's "Isi akun demo" button fills it in (hide the button with `PUBLIC_SHOW_DEMO=false`).
 
 - Praktikan: NIM `103012440008` (Budi Santoso, PC-08)
 - Asprak: `RZP` (Rizky Pratama), `DWA`, `FJN`
 - Asst. Lab: `ASLAB01`
 
-Without signing in, each dashboard falls back to that role's seed account (mock mode only).
+In mock mode only, a dashboard opened without signing in falls back to that role's demo account.
 
 ## Visual system (from the IF logo)
 

@@ -255,6 +255,8 @@ on('POST', '/auth/login', ({ db, body }): AuthPayload => {
   return { token: `mock.${u.id}.${Date.now()}`, user: pub(u) };
 });
 
+on('POST', '/auth/logout', () => ({ ok: true }));
+
 on('GET', '/users/:id', ({ db, params }) => {
   const u = db.users[params[0]];
   if (!u) throw new HttpError(404, 'Pengguna tidak ditemukan');

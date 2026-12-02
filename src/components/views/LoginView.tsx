@@ -5,6 +5,9 @@ import type { Role } from '../../lib/types';
 import { Button, Field, Notice, cx } from '../ui/primitives';
 import { AuthFrame } from './AuthFrame';
 
+/** Seed accounts exist in the mock and in the FastAPI backend; set PUBLIC_SHOW_DEMO=false to hide the fill button. */
+const SHOW_DEMO = import.meta.env.PUBLIC_SHOW_DEMO !== 'false';
+
 const ROLES: { id: Role; label: string; icon: typeof GraduationCap; idLabel: string; placeholder: string; demo: string }[] = [
   { id: 'praktikan', label: 'Praktikan', icon: GraduationCap, idLabel: 'NIM', placeholder: '103012440008', demo: '103012440008' },
   { id: 'asprak', label: 'Asprak', icon: UserCog, idLabel: 'Kode Asprak', placeholder: 'RZP', demo: 'RZP' },
@@ -128,9 +131,9 @@ export default function LoginView() {
         </Button>
       </form>
 
-      {isMock && (
+      {(isMock || SHOW_DEMO) && (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-sm bg-paper px-3 py-1">
-          <p className="text-[13px] text-ink-3">Server demo aktif.</p>
+          <p className="text-[13px] text-ink-3">{isMock ? 'Server demo aktif.' : 'Akun demo tersedia.'}</p>
           <button type="button" onClick={fillDemo} className="h-11 shrink-0 rounded-xs px-1 text-[13.5px] font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">
             Isi akun demo {r.label}
           </button>
