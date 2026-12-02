@@ -1,104 +1,171 @@
-# Asprak Queue & Seat Gen
+<p align="center">
+  <img src="public/logo-if.png" alt="Informatics lab logo" width="72" height="72">
+</p>
 
-Practicum help queue and automatic seat generator for the Informatics lab (Lab 3.2).
+<h1 align="center">Asprak Queue &amp; Seat Gen</h1>
 
-- **Frontend** (repo root): Astro + React islands + Tailwind CSS v4.
-- **Backend** (`backend/`): Python FastAPI REST API with an in-memory JSON/dict store.
-- They talk over **HTTP** (JSON REST, `fetch` on the frontend, `Authorization: Bearer <token>`).
+<p align="center">
+  A help queue and automatic seat generator for practicum sessions in the Informatics lab (Lab 3.2), Telkom University.
+</p>
+
+During a timed practicum, students (*praktikan*) raise a hand from their PC with one click instead of waving
+across the room. Their practicum assistant (*Asprak*) sees who is waiting, in the order they asked, and where they
+sit on the lab's floor plan. The lab assistant (*Asst. Lab*) watches the whole room, moves tickets between
+assistants and manages sessions and groups. Seats for each group are generated automatically, close to the
+assistant's desk.
+
+![Asprak dashboard: student roster, Lab 3.2 floor plan and the live FIFO queue](docs/screenshots/dashboard-asprak.jpg)
+
+## What each role can do
+
+| Role | Screen | Main actions |
+|---|---|---|
+| **Praktikan** (student) | `/dashboard/praktikan` | See the active session and its countdown, their PC and the route to it from the door, **RAISE HAND** to join the queue, watch their position and wait time, cancel the call |
+| **Asprak** (practicum assistant) | `/dashboard/asprak` | Manage their group (add, edit, delete students), **Generate Kursi Otomatis** (seat the group in one block), see raised hands on the floor plan, resolve tickets in FIFO order |
+| **Asst. Lab** (lab assistant) | `/dashboard/aslab` | Room overview (students present, active tickets, assistants on duty), global floor plan, reassign tickets to another Asprak, create/edit/activate/delete sessions, assign students to assistants |
+| Everyone | `/register`, `/login` | Register with a campus email, sign in with a role |
+
+## Screenshots
+
+| Login | Register |
+|---|---|
+| ![Login](docs/screenshots/login.jpg) | ![Register](docs/screenshots/register.jpg) |
+
+| Praktikan dashboard | Asst. Lab dashboard |
+|---|---|
+| ![Praktikan dashboard with the RAISE HAND button](docs/screenshots/dashboard-praktikan.jpg) | ![Asst. Lab dashboard with room stats and the global floor plan](docs/screenshots/dashboard-aslab.jpg) |
+
+<p>
+  <img src="docs/screenshots/dashboard-asprak-mobile.jpg" alt="Asprak dashboard on a phone (390 px)" width="260" align="right">
+</p>
+
+**On a phone** every screen becomes one column, every button is at least 44 px tall, and the roster table
+moves each NIM under the name so nothing scrolls sideways (right: the Asprak dashboard at 390 px).
+
+The screens are also available as editable frames in
+[Figma](https://www.figma.com/design/Om6bxu4CKMu0ZxPQTHFt5y).
+
+<br clear="right">
+
+## Tech stack
+
+| Part | Technology |
+|---|---|
+| Frontend | [Astro](https://astro.build) + React islands, Tailwind CSS v4, TypeScript |
+| Backend | Python [FastAPI](https://fastapi.tiangolo.com) with an in-memory JSON/dict store |
+| Communication | HTTP, JSON REST, `fetch` on the frontend, `Authorization: Bearer <token>` |
+| Tests | pytest + FastAPI TestClient (17 tests over HTTP) |
 
 ```
-Browser (Astro + React)  --HTTP/JSON-->  FastAPI  -->  in-memory dict (users, sessions, tickets, tokens)
-     localhost:4321                       localhost:8000/api
+Browser (Astro + React)  ── HTTP / JSON ──▶  FastAPI  ──▶  in-memory dict
+   localhost:4321                         localhost:8000/api   (users, sessions, tickets, tokens)
 ```
 
-## Run it
-
-Backend (Python 3.11+):
+## Project structure
 
 ```
+.
+├── src/
+│   ├── pages/                 routes: /login, /register, /dashboard/{praktikan,asprak,aslab}
+│   ├── components/views/      one React screen per route
+│   ├── components/ui/         shared pieces: buttons, fields, SeatMap, Timer, AppShell
+│   ├── lib/api.ts             the HTTP client every screen uses
+│   ├── lib/mock-server.ts     in-browser mock with the same routes (used when no backend URL is set)
+│   └── styles/global.css      design tokens (colours, fonts, radii)
+├── backend/
+│   ├── app/main.py            FastAPI app, CORS, error format
+│   ├── app/routers/           auth, sessions, students & seats, queue
+│   ├── app/store.py           the in-memory store, seed data and seat generator
+│   └── tests/test_api.py      API tests
+├── public/logo-if.png
+└── docs/screenshots/
+```
+
+## Getting started
+
+You need **Node.js 22+** and **Python 3.11+**. Run the backend and the frontend in two terminals.
+
+**1. Backend**
+
+```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+.venv/Scripts/python -m pip install -r requirements.txt        # macOS/Linux: .venv/bin/python
+.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
 ```
 
-API docs (Swagger): http://localhost:8000/docs
+The API runs at http://localhost:8000/api, with interactive docs at http://localhost:8000/docs.
 
-Frontend (Node 22+), in a second terminal at the repo root:
+**2. Frontend** (from the repo root)
 
-```
+```bash
 npm install
-copy .env.example .env         # macOS/Linux: cp .env.example .env
-npm run dev                    # http://localhost:4321
+cp .env.example .env            # Windows PowerShell: copy .env.example .env
+npm run dev
 ```
 
-`.env` sets `PUBLIC_API_URL=http://localhost:8000/api`. Leave it empty and the frontend uses an
-in-browser mock (`src/lib/mock-server.ts`) with the same routes, so the UI also runs without Python.
+Open http://localhost:4321. The `.env` file points the frontend at the backend
+(`PUBLIC_API_URL=http://localhost:8000/api`). Leave that value empty and the frontend uses the in-browser mock
+instead, so the UI also runs without Python.
 
-Backend tests: `cd backend && pip install -r requirements-dev.txt && pytest` (17 tests over HTTP).
+**Tests**
 
-## Screens
+```bash
+cd backend
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest
+```
 
-| Route | Who | What |
+## Demo accounts
+
+The backend (and the mock) start with demo data: one active session, 16 students in three groups, and three raised
+hands. All demo accounts share one password, `SEED_PASSWORD` in [`backend/app/store.py`](backend/app/store.py).
+On the login page, **Isi akun demo** fills in the account for the selected role.
+
+| Role | User ID | Name |
 |---|---|---|
-| `/register` | Praktikan | Create an account (campus email only) |
-| `/login` | Everyone | Sign in with a role: Praktikan / Asprak / Asst. Lab |
-| `/dashboard/praktikan` | Praktikan | Session + countdown, seat and route, RAISE HAND → queue position, wait timer, cancel |
-| `/dashboard/asprak` | Asprak | Group roster CRUD, Generate Kursi Otomatis, floor plan, live FIFO queue with resolve |
-| `/dashboard/aslab` | Asst. Lab | Room KPIs, global floor plan, global queue with reassign, sessions CRUD, student→asprak groups |
+| Praktikan | `103012440008` | Budi Santoso (PC-08) |
+| Asprak | `RZP` · `DWA` · `FJN` | Rizky Pratama · Dewi Anggraini · Fajar Nugroho |
+| Asst. Lab | `ASLAB01` | Sari Wulandari |
+
+All data lives in memory, so it resets, sign-ins included, whenever the backend restarts.
+`POST /api/dev/reset` restores the demo data without a restart (turn it off with `ENABLE_RESET=0`).
+To hide the demo button, set `PUBLIC_SHOW_DEMO=false` in `.env`.
 
 ## API
 
-All routes are under `/api`. Errors always come back as `{"message": "..."}` (Indonesian, shown in the UI).
-Everything except register, login and health needs `Authorization: Bearer <token>` from `/auth/login`.
+All routes are under `/api`. Errors always come back as `{"message": "..."}` in Indonesian, which the UI shows as-is.
+Everything except register, login and health needs the `Authorization: Bearer <token>` header from `/auth/login`.
 
 | Method & path | Who may call it | What it does |
 |---|---|---|
-| `POST /auth/register` | anyone | Create a praktikan account |
+| `POST /auth/register` | anyone | Create a praktikan account (campus email, NIM of 10–12 digits, password of 8+ characters) |
 | `POST /auth/login` | anyone | `{userId, password, role}` → `{token, user}` |
 | `POST /auth/logout` · `GET /auth/me` | signed in | Revoke the token · current user |
-| `GET /users/:id` · `GET /aspraks` | signed in | One user · all aspraks |
+| `GET /users/:id` · `GET /aspraks` | signed in | One user · all assistants |
 | `GET /sessions` · `GET /sessions/active` | signed in | All sessions · the active one |
 | `POST /sessions` · `PATCH /sessions/:id` · `DELETE /sessions/:id` | Asst. Lab | Session CRUD; `{active: true}` makes it the only active session |
 | `GET /students?asprakId=` | Asprak, Asst. Lab | Roster |
 | `POST /students` · `PATCH /students/:id` · `DELETE /students/:id` | Asprak (own group), Asst. Lab | Roster CRUD; only Asst. Lab changes `asprakId` |
-| `GET /seats` · `POST /seats/generate {asprakId}` | signed in · Asprak (own group), Asst. Lab | Lab map · seat a group in one block near the assistant desk |
+| `GET /seats` | signed in | The 24-PC floor plan with who sits where and raised hands |
+| `POST /seats/generate {asprakId}` | Asprak (own group), Asst. Lab | Seat a group in one block near the assistant's desk |
 | `GET /queue?asprakId=` | signed in | FIFO queue with positions (students see other students by PC only) |
-| `GET /queue/student/:id` | that student, staff | The student's open ticket or `null` |
+| `GET /queue/student/:id` | that student, staff | The student's open ticket, or `null` |
 | `POST /queue {studentId}` | that student, staff | Raise a hand (one open ticket per student) |
 | `DELETE /queue/:id` | ticket owner, staff | Cancel the call |
-| `POST /queue/:id/resolve` | its Asprak, Asst. Lab | Mark helped |
+| `POST /queue/:id/resolve` | its Asprak, Asst. Lab | Mark as helped |
 | `PATCH /queue/:id {asprakId}` | Asst. Lab | Reassign to another Asprak |
-| `GET /stats` | signed in | Students present, active tickets, aspraks on duty |
-| `GET /health` · `POST /dev/reset` | anyone | Health check · restore demo data (turn off with `ENABLE_RESET=0`) |
+| `GET /stats` | signed in | Students present, active tickets, assistants on duty |
+| `GET /health` · `POST /dev/reset` | anyone | Health check · restore demo data |
 
 Passwords are stored as PBKDF2-SHA256 hashes; tokens are random and kept in memory.
-All data, including sign-ins, resets when the backend restarts.
 
-## Demo accounts
+## Design
 
-Seeded in both the backend and the mock. The password is `SEED_PASSWORD` in `backend/app/store.py`,
-and the login page's "Isi akun demo" button fills it in (hide the button with `PUBLIC_SHOW_DEMO=false`).
+The visual system is taken from the lab's IF logo. Tokens live in [`src/styles/global.css`](src/styles/global.css).
 
-- Praktikan: NIM `103012440008` (Budi Santoso, PC-08)
-- Asprak: `RZP` (Rizky Pratama), `DWA`, `FJN`
-- Asst. Lab: `ASLAB01`
-
-In mock mode only, a dashboard opened without signing in falls back to that role's demo account.
-
-## Visual system (from the IF logo)
-
-Tokens live in `src/styles/global.css`.
-
-- **Brand indigo `#3E4C95`** (the logo's letters): actions, links, focus rings, and *yours*: your seat, your students.
-  The logo's plum dot stays inside the logo.
-- **Marigold `#F5B10B`**: a raised hand. It is the only warm colour, so a hand up is seen first.
-- Cool off-white ground `#F4F5F9`, white surfaces, indigo-black ink `#161A2E`; muted text `#565C78` (4.5:1 or better).
-- Type: **Hanken Grotesk** for headings and text, **IBM Plex Mono** for PC codes, NIM, timers and queue numbers.
-- One primary button (indigo) and one secondary (white, outlined); every control is 44px tall on a phone.
-- The real logo file is `public/logo-if.png` (also the favicon).
-
-Design checks use the design-taste-frontend skill's scripts on the built site:
-`bash .taste-skill/measure.sh before|after check|shoot|perf`. Results live in `.taste-skill/`,
-which is git-ignored and excluded from Tailwind's class scan.
+- **Indigo `#3E4C95`** (the logo's letters): actions, links, focus rings, and *yours*: your seat, your students.
+- **Marigold `#F5B10B`**: a raised hand. It is the only warm colour on the page, so a hand up is seen first.
+- Cool off-white background `#F4F5F9`, white surfaces, indigo-black text `#161A2E`, muted text `#565C78` (4.5:1 contrast or better).
+- **Hanken Grotesk** for headings and text; **IBM Plex Mono** for PC codes, NIM, timers and queue numbers.
+- One primary button (indigo) and one secondary (white, outlined); every control is 44 px tall on a phone.
