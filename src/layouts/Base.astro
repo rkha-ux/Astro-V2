@@ -1,0 +1,23 @@
+---
+import '../styles/global.css';
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'Antrian bantuan Asprak dan penempatan kursi otomatis untuk praktikum Lab Informatika Telkom University.' } = Astro.props;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#3e4c95" />
+    <link rel="icon" type="image/png" href="/logo-if.png" />
+    <title>{title} · Asprak Queue</title>
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-brand focus:px-3 focus:py-2 focus:text-white">Lewati ke konten</a>
+    <slot />
+  </body>
+</html>

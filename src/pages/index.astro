@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Asprak Queue">
+  <main id="main" class="grid min-h-dvh place-items-center p-6 text-center">
+    <p>Membuka halaman masuk… <a class="underline" href="/login">Masuk</a></p>
+  </main>
+  <script is:inline>
+    try {
+      const a = JSON.parse(localStorage.getItem('aqsg.auth') || 'null');
+      location.replace(a ? '/dashboard/' + a.user.role : '/login');
+    } catch { location.replace('/login'); }
+  </script>
+</Base>
