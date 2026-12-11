@@ -39,7 +39,7 @@ export default function AslabView() {
     <AppShell user={me}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[30px] font-bold sm:text-[34px]">Lab 3.2 sekarang</h1>
+          <h1 className="text-[30px] font-bold sm:text-[34px]">Ruang praktikum sekarang</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[15px] text-ink-2">
             <span className="inline-flex items-center gap-1.5">
               <Dot tone="ok" /> Sesi aktif
@@ -57,7 +57,7 @@ export default function AslabView() {
 
       {/* ── KPI ── */}
       <Card as="div" className="mt-5 grid divide-y divide-line overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Kpi label="Total praktikan hadir" value={stats.data?.present} sub={stats.data ? `dari ${stats.data.seatsTotal} PC` : ''} />
+        <Kpi label="Total praktikan hadir" value={stats.data?.present} sub={stats.data ? `dari ${stats.data.seatsTotal} kursi` : ''} />
         <Kpi label="Total antrian aktif ruangan" value={stats.data?.activeTickets} sub="tangan terangkat" hot={!!stats.data?.activeTickets} />
         <Kpi label="Asprak bertugas" value={stats.data?.aspraksOnDuty} sub="di sesi ini" />
       </Card>
@@ -71,7 +71,7 @@ export default function AslabView() {
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {/* ── global map ── */}
         <Card className="self-start">
-          <CardHead title="Denah Lab 3.2" sub="Kode di kursi = Asprak kelompoknya" action={<SeatLegend items={[{ tone: 'brand', label: 'Terisi' }, { tone: 'hand', label: 'Raise Hand' }, { tone: 'empty', label: 'Kosong' }]} />} />
+          <CardHead title="Denah kursi" sub="5 kolom × 10 kursi · kode = Asprak kelompoknya" action={<SeatLegend items={[{ tone: 'brand', label: 'Terisi' }, { tone: 'hand', label: 'Raise Hand' }, { tone: 'empty', label: 'Kosong' }, { tone: 'off', label: 'Tidak dipakai' }]} />} />
           <div className="p-3 sm:p-5">
             {seats.data ? (
               <SeatMap seats={seats.data} mode="aslab" aspraks={aspraks.data ?? []} highlight={pickedLive?.code} onSeatClick={(s) => setPicked((p) => (p?.code === s.code ? null : s))} />
@@ -88,7 +88,7 @@ export default function AslabView() {
                       {pickedLive.raised && <span className="ml-1 font-semibold text-hand-deep">· antrian #{pickedLive.raised}</span>}
                     </span>
                   ) : (
-                    <span className="text-ink-3">Kursi kosong · Jalur {pickedLive.jalur}</span>
+                    <span className="text-ink-3">Kursi kosong · {pickedLive.jalur}</span>
                   )}
                 </>
               ) : (
@@ -347,7 +347,7 @@ function SessionRow({ s, say }: { s: Session; say: Say }) {
 function SessionForm({ initial, onDone }: { initial?: Session; onDone: (msg?: string) => void }) {
   const [course, setCourse] = useState(initial?.course ?? '');
   const [className, setClassName] = useState(initial?.className ?? '');
-  const [lab, setLab] = useState(initial?.lab ?? 'Lab 3.2');
+  const [lab, setLab] = useState(initial?.lab ?? 'Lab Informatika');
   const [dur, setDur] = useState(initial ? String(Math.round((initial.endsAt - initial.startedAt) / 60000)) : '120');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

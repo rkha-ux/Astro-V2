@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from ..deps import current_user, require_role, require_text, valid_nim
 from ..schemas import GenerateIn, StudentIn, StudentPatch
 from ..security import hash_password
-from ..store import SEED_PASSWORD, ApiError, store
+from ..store import SEED_PASSWORD, ApiError, store, usable_seat_codes
 
 router = APIRouter(tags=["students & seats"])
 
@@ -78,6 +78,8 @@ def update_student(student_id: str, body: StudentPatch, user: dict[str, Any] = D
                     t["asprakId"] = new
         if "seat" in fields:
             seat = body.seat or None
+            if seat and seat not in usable_seat_codes():
+                raise ApiError(422, f"{seat} tidak bisa dipakai")
             if seat and any(o.get("seat") == seat and o["id"] != s["id"] for o in store.students()):
                 raise ApiError(409, f"{seat} sudah terisi")
             s["seat"] = seat

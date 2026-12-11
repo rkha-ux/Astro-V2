@@ -45,10 +45,15 @@ export interface SeatStudent {
 
 export interface Seat {
   code: string; // PC-08
-  index: number; // 1..24
-  row: number; // 0..3
-  col: number; // 0..5
-  jalur: string; // B2
+  index: number; // 1..50
+  /** column, 0-based: seats 1-10 are column 0, 11-20 column 1, ... */
+  col: number;
+  /** place in its column, 0-based (seat 1 and 11 are 0) */
+  row: number;
+  /** where the seat is, in words: "Kolom 1" */
+  jalur: string;
+  /** a seat no student is ever placed in (seats 1 and 2 by default) */
+  disabled: boolean;
   student: SeatStudent | null;
   /** queue position within its asprak queue if this seat's student has a hand up */
   raised: number | null;
@@ -66,16 +71,21 @@ export interface AuthPayload {
   user: User;
 }
 
-export const LAB_ROWS = 4;
-export const LAB_COLS = 6;
-export const ROW_LETTERS = 'ABCD';
+/**
+ * Lab seat layout, the same as the lab's seat generator: seats numbered 1-50 in
+ * 5 columns of 10 (column 1 holds seats 1-10). Seats 1 and 2 stay empty.
+ */
+export const SEATS_PER_COLUMN = 10;
+export const LAB_COLUMNS = 5;
+export const LAB_SEATS = SEATS_PER_COLUMN * LAB_COLUMNS;
+export const DISABLED_SEATS: readonly number[] = [1, 2];
 
 export function seatCode(index: number) {
   return `PC-${String(index).padStart(2, '0')}`;
 }
 export function seatPos(code: string) {
   const index = Number(code.replace(/\D/g, ''));
-  const row = Math.floor((index - 1) / LAB_COLS);
-  const col = (index - 1) % LAB_COLS;
-  return { index, row, col, jalur: `${ROW_LETTERS[row]}${col + 1}` };
+  const col = Math.floor((index - 1) / SEATS_PER_COLUMN);
+  const row = (index - 1) % SEATS_PER_COLUMN;
+  return { index, col, row, jalur: `Kolom ${col + 1}`, disabled: DISABLED_SEATS.includes(index) };
 }

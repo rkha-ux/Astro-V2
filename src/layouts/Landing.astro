@@ -1,0 +1,31 @@
+---
+import '../styles/global.css';
+import '../styles/landing.css';
+interface Props {
+  title: string;
+  description?: string;
+}
+const {
+  title,
+  description = 'Asprak Queue & Seat Gen: antrian bantuan dan denah kursi otomatis untuk praktikum di Lab Informatika Telkom University.',
+} = Astro.props;
+---
+<!doctype html>
+<html lang="id" data-type="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/png" href="/logo-if.png" />
+    <title>{title}</title>
+  </head>
+  <body class="landing">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-white">Lewati ke konten</a>
+    <slot />
+  </body>
+</html>

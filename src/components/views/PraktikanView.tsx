@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronRight, Hand, X } from 'lucide-react';
 import { api, auth } from '../../lib/api';
 import { useLive } from '../../lib/hooks';
 import type { Session, Ticket, User } from '../../lib/types';
-import { LAB_COLS, ROW_LETTERS, seatPos } from '../../lib/types';
+import { LAB_COLUMNS, SEATS_PER_COLUMN, DISABLED_SEATS, seatPos } from '../../lib/types';
 import { AppShell, Skeleton } from '../ui/AppShell';
 import { Button, Card, Dot, Notice, PcBadge, Pill, cx } from '../ui/primitives';
 import { Countdown, Elapsed } from '../ui/Timer';
@@ -151,11 +151,11 @@ export default function PraktikanView() {
           <Card className="p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[16.5px] font-bold">Lokasi duduk</h2>
-              {me?.seat && <span className="num text-[13.5px] text-ink-2">Jalur {seatPos(me.seat).jalur}</span>}
+              {me?.seat && <span className="text-[13.5px] text-ink-2">{seatPos(me.seat).jalur}, urutan ke-{seatPos(me.seat).row + 1}</span>}
             </div>
             <div className="mt-3">{me ? <PcBadge code={me.seat} tone="brand" size="lg" /> : <Skeleton className="h-11 w-24" />}</div>
             <div className="mt-4">
-              {me?.seat ? <RouteStrip seat={me.seat} /> : me && <p className="text-[14px] text-ink-3">Kursi belum dibagikan. Tunggu Asprak menjalankan penempatan kursi.</p>}
+              {me?.seat ? <SeatLocator seat={me.seat} /> : me && <p className="text-[14px] text-ink-3">Kursi belum dibagikan. Tunggu Asprak menjalankan penempatan kursi.</p>}
             </div>
           </Card>
           <QueuePanel queue={queue.data} meId={me?.id} asprakName={asprak?.name} />
@@ -227,7 +227,7 @@ function QueuePanel({ queue, meId, asprakName }: { queue: Ticket[] | null; meId?
             <li key={q.id} className={cx('flex items-center gap-3 px-4 py-3 sm:px-5', mine && 'bg-hand-soft/60')}>
               <span className="num w-8 text-[15px] font-semibold">#{q.position}</span>
               <PcBadge code={q.seat} tone={mine ? 'brand' : 'neutral'} />
-              <span className="flex-1 text-[13.5px] text-ink-2">{mine ? <b className="text-ink">Kamu</b> : `Jalur ${q.seat ? seatPos(q.seat).jalur : '—'}`}</span>
+              <span className="flex-1 text-[13.5px] text-ink-2">{mine ? <b className="text-ink">Kamu</b> : q.seat ? seatPos(q.seat).jalur : '—'}</span>
               <Elapsed from={q.createdAt} className="text-[12.5px] text-ink-3" />
             </li>
           );
@@ -237,43 +237,33 @@ function QueuePanel({ queue, meId, asprakName }: { queue: Ticket[] | null; meId?
   );
 }
 
-/* Route from the door to the seat: the row's six PCs over a strip of floor. */
-function RouteStrip({ seat }: { seat: string }) {
-  const { row, col, jalur } = seatPos(seat);
-  const half = LAB_COLS / 2;
-  // centre of the target cell, in % of the strip (6 cells + a narrow aisle ~ 0.35 cell)
-  const units = LAB_COLS + 0.35;
-  const x = ((col + 0.5 + (col >= half ? 0.35 : 0)) / units) * 100;
+/* Where the seat is: the lab's 5 columns of 10 in miniature, with this student's seat filled in. */
+function SeatLocator({ seat }: { seat: string }) {
+  const { index, col, row, jalur } = seatPos(seat);
   return (
-    <div className="min-w-0" aria-label={`Rute: dari pintu masuk, jalan ke baris ${jalur[0]}, kursi nomor ${col + 1}`}>
-      <div className="mb-1.5 flex justify-between text-[12.5px] text-ink-3">
-        <span>Dari pintu</span>
-        <span>Baris {jalur[0]}</span>
-      </div>
-      <div className="grid grid-cols-[repeat(3,1fr)_0.35fr_repeat(3,1fr)] gap-1">
-        {Array.from({ length: LAB_COLS }, (_, c) => [
-          c === half ? <span key="aisle" className="aisle-v" aria-hidden /> : null,
-          <span
-            key={c}
-            className={cx(
-              'num flex h-7 items-center justify-center rounded-xs border text-[11.5px]',
-              c === col ? 'border-brand bg-brand font-semibold text-white' : 'border-line-2 bg-stone-soft text-ink-2',
-            )}
-          >
-            {ROW_LETTERS[row]}
-            {c + 1}
-          </span>,
-        ])}
-      </div>
-      {/* the walkway: a dashed centre line and footsteps from the door to the seat */}
-      <div className="relative mt-1.5 h-5 overflow-hidden rounded-xs bg-brand-deep" aria-hidden>
-        <div className="road-dash absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2" />
-        <div className="absolute inset-y-0 left-0 flex items-center gap-[5px] overflow-hidden pl-1.5 pr-2" style={{ width: `${x}%` }}>
-          {Array.from({ length: 40 }, (_, i) => (
-            <span key={i} className="size-[4px] shrink-0 rounded-[1px] bg-hand" />
-          ))}
-        </div>
-        <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-[2px] bg-hand ring-2 ring-brand-deep" style={{ left: `${x}%` }} />
+    <div className="min-w-0" role="img" aria-label={`Denah kursi: ${seat} ada di ${jalur}, urutan ke-${row + 1} dari ${SEATS_PER_COLUMN}`}>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${LAB_COLUMNS}, minmax(0,1fr))` }}>
+        {Array.from({ length: LAB_COLUMNS }, (_, c) => (
+          <div key={c} className="grid gap-[3px]">
+            <span className={cx('pb-0.5 text-center text-[11px] font-semibold', c === col ? 'text-brand' : 'text-ink-3')}>K{c + 1}</span>
+            {Array.from({ length: SEATS_PER_COLUMN }, (_, r) => {
+              const n = c * SEATS_PER_COLUMN + r + 1;
+              const isMe = n === index;
+              const off = DISABLED_SEATS.includes(n);
+              return (
+                <span
+                  key={r}
+                  className={cx(
+                    'num flex h-[18px] items-center justify-center rounded-[3px] text-[10px] leading-none',
+                    isMe ? 'bg-brand font-semibold text-white' : off ? 'bg-[repeating-linear-gradient(135deg,var(--color-line-2)_0_2px,transparent_2px_4px)]' : c === col ? 'bg-brand-soft text-brand-deep' : 'bg-paper-2 text-transparent',
+                  )}
+                >
+                  {isMe || c === col ? n : ''}
+                </span>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );

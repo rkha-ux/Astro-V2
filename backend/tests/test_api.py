@@ -84,7 +84,7 @@ def test_students_only_see_seats_not_names_of_others():
     h = login("103012440008", "praktikan")
     rows = client.get("/api/queue?asprakId=u-rzp", headers=h).json()
     assert [r["studentName"] for r in rows] == ["—", "—"]
-    assert [r["seat"] for r in rows] == ["PC-02", "PC-05"]
+    assert [r["seat"] for r in rows] == ["PC-04", "PC-05"]
 
 
 def test_student_cannot_act_for_someone_else():
@@ -116,14 +116,28 @@ def test_asprak_roster_crud():
     assert client.patch("/api/students/s-103012440018", json={"name": "X"}, headers=h).status_code == 403
 
 
-def test_generate_seats_keeps_group_together_near_desk():
+def test_seat_layout_is_five_columns_of_ten_with_seats_1_and_2_disabled():
+    h = login("RZP", "asprak")
+    seats = client.get("/api/seats", headers=h).json()
+    assert len(seats) == 50
+    assert [s["code"] for s in seats if s["disabled"]] == ["PC-01", "PC-02"]
+    by = {s["code"]: s for s in seats}
+    assert (by["PC-10"]["col"], by["PC-10"]["row"], by["PC-10"]["jalur"]) == (0, 9, "Kolom 1")
+    assert (by["PC-11"]["col"], by["PC-11"]["row"], by["PC-11"]["jalur"]) == (1, 0, "Kolom 2")
+    assert by["PC-50"]["jalur"] == "Kolom 5"
+    # a disabled seat cannot be given to a student
+    assert client.patch(f"/api/students/{BUDI}", json={"seat": "PC-01"}, headers=login("ASLAB01", "aslab")).status_code == 422
+
+
+def test_generate_seats_keeps_group_together_in_one_column():
     h = login("RZP", "asprak")
     r = client.post("/api/seats/generate", json={"asprakId": "u-rzp"}, headers=h)
     assert r.status_code == 201 and r.json()["assigned"] == 6
     seats = {s["code"]: s for s in r.json()["seats"]}
     mine = sorted(c for c, s in seats.items() if s["student"] and s["student"]["asprakId"] == "u-rzp")
     assert len(mine) == 6 and len(set(mine)) == 6
-    assert all(seats[c]["row"] <= 1 for c in mine)  # rows A–B, by the desk
+    assert len({seats[c]["col"] for c in mine}) == 1  # one column
+    assert not any(seats[c]["disabled"] for c in mine)  # never seats 1 or 2
     # no seat is shared with another group
     taken = [s["code"] for s in seats.values() if s["student"]]
     assert len(taken) == len(set(taken)) == 16
@@ -135,7 +149,7 @@ def test_generate_seats_keeps_group_together_near_desk():
 
 def test_aslab_stats_reassign_and_groups():
     h = login("ASLAB01", "aslab")
-    assert client.get("/api/stats", headers=h).json() == {"present": 16, "activeTickets": 3, "aspraksOnDuty": 3, "seatsTotal": 24}
+    assert client.get("/api/stats", headers=h).json() == {"present": 16, "activeTickets": 3, "aspraksOnDuty": 3, "seatsTotal": 48}
     t = client.patch("/api/queue/t-1", json={"asprakId": "u-fjn"}, headers=h).json()
     assert t["asprakName"] == "Fajar Nugroho" and t["position"] == 1
     s = client.patch(f"/api/students/{BUDI}", json={"asprakId": "u-dwa"}, headers=h).json()
@@ -144,7 +158,7 @@ def test_aslab_stats_reassign_and_groups():
 
 def test_aslab_session_crud_and_single_active():
     h = login("ASLAB01", "aslab")
-    s = client.post("/api/sessions", json={"course": "Jaringan Komputer", "className": "IF-48-03", "lab": "Lab 3.2", "durationMin": 90}, headers=h).json()
+    s = client.post("/api/sessions", json={"course": "Jaringan Komputer", "className": "IF-48-03", "lab": "Lab Informatika", "durationMin": 90}, headers=h).json()
     assert s["endsAt"] - s["startedAt"] == 90 * 60_000
     client.patch(f"/api/sessions/{s['id']}", json={"active": True}, headers=h)
     assert client.get("/api/sessions/active", headers=h).json()["id"] == s["id"]

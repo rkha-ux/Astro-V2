@@ -1,0 +1,28 @@
+---
+// Layout A · Sejajar: the reference's arrangement. Centred label and headline, four portraits in a row.
+import Portrait from './Portrait.astro';
+import { TEAM } from './team';
+---
+<section class="hero-row flex min-h-[calc(100dvh-72px)] flex-col justify-center pb-14 pt-8 md:pb-16" aria-labelledby="hero-title">
+  <div class="landing-wrap">
+    <div class="mx-auto flex max-w-[760px] flex-col items-center text-center">
+      <span class="lp-pill" data-enter style="--i:1">Tim kami</span>
+      <h1 id="hero-title" class="mt-5 text-[38px] sm:text-[52px] lg:text-[58px]" data-enter style="--i:2">
+        Empat orang di balik<br class="hidden sm:block" /> Asprak Queue
+      </h1>
+      <p class="mt-5 max-w-[540px] text-[16px] leading-relaxed text-[color:var(--lp-muted)] sm:text-[17px]" data-enter style="--i:3">
+        Kami membangun antrian bantuan dan denah kursi otomatis untuk praktikum di Lab Informatika Telkom University.
+      </p>
+    </div>
+
+    <ul class="mx-auto mt-12 grid max-w-[1080px] grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:mt-14 lg:grid-cols-4" role="list">
+      {TEAM.map((m, i) => (
+        <li class="member text-center" data-enter style={`--i:${4 + i}`}>
+          <Portrait member={m} index={i} />
+          <p class="member-name mt-4 px-1">{m.name}</p>
+          {m.role && <p class="member-role mt-1">{m.role}</p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,22 @@
+---
+import { shapeMask, type Member } from './team';
+
+interface Props {
+  member: Member;
+  /** order in the entrance animation */
+  index: number;
+  /** width of the photo slot, for the browser's image picker */
+  sizes?: string;
+  eager?: boolean;
+}
+const { member, index, sizes = '(min-width: 1024px) 260px, 45vw', eager = true } = Astro.props;
+---
+<div class="portrait" style={`--mask:${shapeMask(member.shape)};--tone:${member.color};--i:${index}`}>
+  <img
+    src={member.photo}
+    alt={`Foto ${member.name}`}
+    sizes={sizes}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+</div>

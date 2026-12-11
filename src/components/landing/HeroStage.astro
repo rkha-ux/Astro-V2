@@ -1,0 +1,41 @@
+---
+// Layout C · Panggung: an editorial header (headline left, intro and actions right), then four tall portraits across the full width, numbered.
+import Portrait from './Portrait.astro';
+import { TEAM } from './team';
+---
+<section class="flex min-h-[calc(100dvh-72px)] flex-col justify-center pb-14 pt-10" aria-labelledby="hero-title">
+  <div class="landing-wrap">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
+      <div>
+        <span class="lp-pill" data-enter style="--i:1">Tim kami</span>
+        <h1 id="hero-title" class="mt-5 text-[40px] sm:text-[60px] lg:text-[72px]" data-enter style="--i:2">
+          Empat orang di balik Asprak Queue
+        </h1>
+      </div>
+      <div class="lg:pb-2" data-enter style="--i:3">
+        <p class="max-w-[440px] text-[17px] leading-relaxed text-[color:var(--lp-muted)]">
+          Kami membangun antrian bantuan dan denah kursi otomatis untuk praktikum di Lab Informatika Telkom University.
+        </p>
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <a href="/login" class="lp-btn lp-btn--primary">Masuk ke sistem</a>
+          <a href="/register" class="lp-btn lp-btn--secondary">Buat akun praktikan</a>
+        </div>
+      </div>
+    </div>
+
+    <ul class="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:mt-14 lg:grid-cols-4" role="list">
+      {TEAM.map((m, i) => (
+        <li class="member" data-enter style={`--i:${4 + i}`}>
+          <Portrait member={m} index={i} sizes="(min-width: 1024px) 300px, 45vw" />
+          <div class="mt-4 flex items-baseline gap-3 border-t border-[color:var(--lp-line)] pt-3">
+            <span class="text-[13px] font-medium tabular-nums text-[color:var(--lp-muted)]">0{i + 1}</span>
+            <div>
+              <p class="member-name text-[16px]">{m.name}</p>
+              {m.role && <p class="member-role mt-0.5">{m.role}</p>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

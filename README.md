@@ -5,7 +5,7 @@
 <h1 align="center">Asprak Queue &amp; Seat Gen</h1>
 
 <p align="center">
-  A help queue and automatic seat generator for practicum sessions in the Informatics lab (Lab 3.2), Telkom University.
+  A help queue and automatic seat generator for Informatics practicum sessions at Telkom University.
 </p>
 
 During a timed practicum, students (*praktikan*) raise a hand from their PC with one click instead of waving
@@ -14,7 +14,7 @@ sit on the lab's floor plan. The lab assistant (*Asst. Lab*) watches the whole r
 assistants and manages sessions and groups. Seats for each group are generated automatically, close to the
 assistant's desk.
 
-![Asprak dashboard: student roster, Lab 3.2 floor plan and the live FIFO queue](docs/screenshots/dashboard-asprak.jpg)
+![Asprak dashboard: student roster, seat map and the live FIFO queue](docs/screenshots/dashboard-asprak.jpg)
 
 ## What each role can do
 
@@ -147,7 +147,7 @@ Everything except register, login and health needs the `Authorization: Bearer <t
 | `POST /sessions` · `PATCH /sessions/:id` · `DELETE /sessions/:id` | Asst. Lab | Session CRUD; `{active: true}` makes it the only active session |
 | `GET /students?asprakId=` | Asprak, Asst. Lab | Roster |
 | `POST /students` · `PATCH /students/:id` · `DELETE /students/:id` | Asprak (own group), Asst. Lab | Roster CRUD; only Asst. Lab changes `asprakId` |
-| `GET /seats` | signed in | The 24-PC floor plan with who sits where and raised hands |
+| `GET /seats` | signed in | The 50-seat map (5 columns of 10, seats 1 and 2 unused) with who sits where and raised hands |
 | `POST /seats/generate {asprakId}` | Asprak (own group), Asst. Lab | Seat a group in one block near the assistant's desk |
 | `GET /queue?asprakId=` | signed in | FIFO queue with positions (students see other students by PC only) |
 | `GET /queue/student/:id` | that student, staff | The student's open ticket, or `null` |
@@ -167,5 +167,5 @@ The visual system is taken from the lab's IF logo. Tokens live in [`src/styles/g
 - **Indigo `#3E4C95`** (the logo's letters): actions, links, focus rings, and *yours*: your seat, your students.
 - **Marigold `#F5B10B`**: a raised hand. It is the only warm colour on the page, so a hand up is seen first.
 - Cool off-white background `#F4F5F9`, white surfaces, indigo-black text `#161A2E`, muted text `#565C78` (4.5:1 contrast or better).
-- **Hanken Grotesk** for headings and text; **IBM Plex Mono** for PC codes, NIM, timers and queue numbers.
+- **Poppins** across the app (live timers keep a fixed width per digit); the landing page uses **Google Sans**.
 - One primary button (indigo) and one secondary (white, outlined); every control is 44 px tall on a phone.

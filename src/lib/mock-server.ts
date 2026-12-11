@@ -8,9 +8,12 @@
  * Seed accounts all use the password in SEED_PASSWORD (see README).
  */
 import type { AuthPayload, Role, Seat, Session, Stats, Ticket, User } from './types';
-import { LAB_COLS, LAB_ROWS, seatCode, seatPos } from './types';
+import { DISABLED_SEATS, LAB_SEATS, seatCode, seatPos } from './types';
 
-const STORE_KEY = 'aqsg.mockdb.v1';
+const usableSeatCodes = () =>
+  Array.from({ length: LAB_SEATS }, (_, i) => i + 1).filter((n) => !DISABLED_SEATS.includes(n)).map(seatCode);
+
+const STORE_KEY = 'aqsg.mockdb.v2'; // v2: 50-seat layout
 export const SEED_PASSWORD = 'praktikum';
 
 interface TicketRow {
@@ -44,23 +47,23 @@ function seed(): DB {
   add({ id: 'u-aslab', role: 'aslab', name: 'Sari Wulandari', nim: 'ASLAB01', email: 'aslab@lab.example' });
 
   const students: [string, string, string, number][] = [
-    // name, nim suffix, asprak, seat
-    ['Dimas Prasetyo', '01', 'u-rzp', 1],
-    ['Anisa Rahma', '02', 'u-rzp', 2],
+    // name, nim suffix, asprak, seat (each group in one column; seats 1 and 2 stay empty)
+    ['Dimas Prasetyo', '01', 'u-rzp', 3],
+    ['Anisa Rahma', '02', 'u-rzp', 4],
     ['Citra Lestari', '05', 'u-rzp', 5],
     ['Eka Putri Ayu', '07', 'u-rzp', 7],
     ['Budi Santoso', '08', 'u-rzp', 8],
     ['Farhan Hakim', '09', 'u-rzp', 9],
-    ['Gilang Ramadhan', '14', 'u-dwa', 4],
-    ['Hana Safitri', '15', 'u-dwa', 10],
-    ['Indra Wijaya', '16', 'u-dwa', 11],
-    ['Joko Susilo', '17', 'u-dwa', 13],
-    ['Kirana Ayu', '18', 'u-dwa', 14],
-    ['Laras Sekar', '21', 'u-fjn', 15],
-    ['Made Surya', '22', 'u-fjn', 16],
-    ['Nadia Putri', '23', 'u-fjn', 19],
-    ['Oki Saputra', '24', 'u-fjn', 20],
-    ['Putu Arya', '25', 'u-fjn', 22],
+    ['Gilang Ramadhan', '14', 'u-dwa', 11],
+    ['Hana Safitri', '15', 'u-dwa', 12],
+    ['Indra Wijaya', '16', 'u-dwa', 13],
+    ['Joko Susilo', '17', 'u-dwa', 15],
+    ['Kirana Ayu', '18', 'u-dwa', 16],
+    ['Laras Sekar', '21', 'u-fjn', 21],
+    ['Made Surya', '22', 'u-fjn', 22],
+    ['Nadia Putri', '23', 'u-fjn', 24],
+    ['Oki Saputra', '24', 'u-fjn', 25],
+    ['Putu Arya', '25', 'u-fjn', 26],
   ];
   for (const [name, suf, asprakId, seat] of students) {
     const nim = `1030124400${suf}`;
@@ -80,7 +83,7 @@ function seed(): DB {
       id: 'ses-1',
       course: 'Sistem Operasi',
       className: 'IF-48-INT',
-      lab: 'Lab 3.2',
+      lab: 'Lab Informatika',
       startedAt: now - (2 * 3600 - (1 * 3600 + 42 * 60 + 15)) * 1000,
       endsAt: now + (1 * 3600 + 42 * 60 + 15) * 1000,
       active: true,
@@ -89,7 +92,7 @@ function seed(): DB {
       id: 'ses-2',
       course: 'Struktur Data',
       className: 'IF-48-02',
-      lab: 'Lab 3.2',
+      lab: 'Lab Informatika',
       startedAt: now + 3 * 3600 * 1000,
       endsAt: now + 5 * 3600 * 1000,
       active: false,
@@ -171,9 +174,9 @@ function enrich(db: DB, t: TicketRow): Ticket {
 function seats(db: DB): Seat[] {
   const bySeat = new Map(students(db).filter((s) => s.seat).map((s) => [s.seat!, s]));
   const raisedBy = new Map(waiting(db).map((t) => [t.studentId, enrich(db, t).position]));
-  return Array.from({ length: LAB_ROWS * LAB_COLS }, (_, i) => {
+  return Array.from({ length: LAB_SEATS }, (_, i) => {
     const code = seatCode(i + 1);
-    const { row, col, jalur } = seatPos(code);
+    const { row, col, jalur, disabled } = seatPos(code);
     const s = bySeat.get(code);
     return {
       code,
@@ -181,6 +184,7 @@ function seats(db: DB): Seat[] {
       row,
       col,
       jalur,
+      disabled,
       student: s ? { id: s.id, name: s.name, nim: s.nim, asprakId: s.asprakId ?? null } : null,
       raised: s ? raisedBy.get(s.id) ?? null : null,
     };
@@ -192,31 +196,32 @@ function requireText(v: unknown, label: string) {
   return v.trim();
 }
 
-/** Seat generator: puts one asprak's group into the most compact free block,
- *  filling row by row from the assistant desk side so the asprak walks less. */
+/** Compare two scores item by item: the first difference decides. */
+function compareScores(a: number[], b: number[]) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+/** Seat generator: seats one asprak's group together. Picks the run of free seats that spans
+ *  the fewest columns, then the tightest numbers, then the lowest numbers. Seats 1 and 2 are never used. */
 function generateSeats(db: DB, asprakId: string) {
   const group = students(db)
     .filter((s) => s.asprakId === asprakId)
     .sort((a, b) => a.nim.localeCompare(b.nim));
   if (!group.length) throw new HttpError(409, 'Belum ada praktikan di kelompok ini');
   const takenByOthers = students(db).filter((s) => s.asprakId !== asprakId && s.seat).length;
-  if (group.length > LAB_ROWS * LAB_COLS - takenByOthers) throw new HttpError(409, 'Kursi kosong tidak cukup untuk semua praktikan');
+  if (group.length > usableSeatCodes().length - takenByOthers) throw new HttpError(409, 'Kursi kosong tidak cukup untuk semua praktikan');
   for (const s of group) s.seat = null;
   const taken = new Set(students(db).map((s) => s.seat).filter(Boolean) as string[]);
-  const free = Array.from({ length: LAB_ROWS * LAB_COLS }, (_, i) => seatCode(i + 1)).filter((c) => !taken.has(c));
+  const free = usableSeatCodes().filter((c) => !taken.has(c));
 
-  // Score each free seat by distance to the asprak desk (top-right corner).
-  const desk = { row: 0, col: LAB_COLS - 1 };
-  // Try every possible start window and keep the block with smallest spread.
   let best: string[] = free.slice(0, group.length);
-  let bestScore = Infinity;
+  let bestScore: number[] | null = null;
   for (let start = 0; start + group.length <= free.length; start++) {
     const block = free.slice(start, start + group.length);
     const pos = block.map(seatPos);
-    const rows = new Set(pos.map((p) => p.row)).size;
-    const walk = pos.reduce((n, p) => n + Math.abs(p.row - desk.row) + Math.abs(p.col - desk.col) * 0.5, 0);
-    const score = rows * 10 + walk;
-    if (score < bestScore) {
+    const score = [new Set(pos.map((p) => p.col)).size, pos[pos.length - 1].index - pos[0].index, pos[0].index];
+    if (!bestScore || compareScores(score, bestScore) < 0) {
       bestScore = score;
       best = block;
     }
@@ -340,6 +345,7 @@ on('PATCH', '/students/:id', ({ db, params, body }) => {
     for (const t of waiting(db)) if (t.studentId === s.id && s.asprakId) t.asprakId = s.asprakId;
   }
   if (body.seat !== undefined) {
+    if (body.seat && !usableSeatCodes().includes(body.seat)) throw new HttpError(422, `${body.seat} tidak bisa dipakai`);
     if (body.seat && students(db).some((o) => o.seat === body.seat && o.id !== s.id)) throw new HttpError(409, `${body.seat} sudah terisi`);
     s.seat = body.seat || null;
   }
@@ -407,7 +413,7 @@ on('GET', '/stats', ({ db }): Stats => ({
   present: students(db).filter((s) => s.seat).length,
   activeTickets: waiting(db).length,
   aspraksOnDuty: aspraks(db).length,
-  seatsTotal: LAB_ROWS * LAB_COLS,
+  seatsTotal: usableSeatCodes().length,
 }));
 
 /* ───────────────────── fetch-compatible entry ───────────────────── */

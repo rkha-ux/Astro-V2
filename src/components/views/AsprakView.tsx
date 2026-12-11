@@ -91,7 +91,7 @@ export default function AsprakView() {
 
         <div className="grid content-start gap-4">
           <Card id="denah">
-            <CardHead title="Posisi komputer" sub="Lab 3.2 · pilih kursi atau badge PC untuk menyorot" />
+            <CardHead title="Denah kursi" sub="5 kolom × 10 kursi · pilih kursi atau badge PC untuk menyorot" />
             <div className="p-3 sm:p-4">
               {seats.data ? (
                 <SeatMap seats={seats.data} mode="asprak" asprakId={me?.id} highlight={highlight} onSeatClick={(st) => setHighlight((h) => (h === st.code ? null : st.code))} />
@@ -105,6 +105,7 @@ export default function AsprakView() {
                     { tone: 'brand', label: 'Praktikan saya' },
                     { tone: 'stone', label: 'Kelompok lain' },
                     { tone: 'empty', label: 'Kosong' },
+                    { tone: 'off', label: 'Tidak dipakai' },
                   ]}
                 />
               </div>

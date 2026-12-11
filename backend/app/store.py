@@ -12,9 +12,13 @@ from typing import Any
 
 from .security import hash_password
 
-LAB_ROWS = 4
-LAB_COLS = 6
-ROW_LETTERS = "ABCD"
+# Lab seat layout, the same as the lab's seat generator: seats 1-50 in 5 columns of 10
+# (column 1 holds seats 1-10). Seats 1 and 2 stay empty.
+SEATS_PER_COLUMN = 10
+LAB_COLUMNS = 5
+LAB_SEATS = SEATS_PER_COLUMN * LAB_COLUMNS
+DISABLED_SEATS = frozenset({1, 2})
+USABLE_SEATS = LAB_SEATS - len(DISABLED_SEATS)
 SEED_PASSWORD = "praktikum"
 
 
@@ -28,8 +32,12 @@ def seat_code(index: int) -> str:
 
 def seat_pos(code: str) -> dict[str, Any]:
     index = int("".join(ch for ch in code if ch.isdigit()))
-    row, col = divmod(index - 1, LAB_COLS)
-    return {"index": index, "row": row, "col": col, "jalur": f"{ROW_LETTERS[row]}{col + 1}"}
+    col, row = divmod(index - 1, SEATS_PER_COLUMN)
+    return {"index": index, "col": col, "row": row, "jalur": f"Kolom {col + 1}", "disabled": index in DISABLED_SEATS}
+
+
+def usable_seat_codes() -> list[str]:
+    return [seat_code(i) for i in range(1, LAB_SEATS + 1) if i not in DISABLED_SEATS]
 
 
 class ApiError(Exception):
@@ -70,15 +78,16 @@ class Store:
         add(id="u-fjn", role="asprak", name="Fajar Nugroho", nim="FJN", email="fajar@lab.example")
         add(id="u-aslab", role="aslab", name="Sari Wulandari", nim="ASLAB01", email="aslab@lab.example")
 
+        # each group sits together in one column; seats 1 and 2 stay empty
         students = [
-            ("Dimas Prasetyo", "01", "u-rzp", 1), ("Anisa Rahma", "02", "u-rzp", 2),
+            ("Dimas Prasetyo", "01", "u-rzp", 3), ("Anisa Rahma", "02", "u-rzp", 4),
             ("Citra Lestari", "05", "u-rzp", 5), ("Eka Putri Ayu", "07", "u-rzp", 7),
             ("Budi Santoso", "08", "u-rzp", 8), ("Farhan Hakim", "09", "u-rzp", 9),
-            ("Gilang Ramadhan", "14", "u-dwa", 4), ("Hana Safitri", "15", "u-dwa", 10),
-            ("Indra Wijaya", "16", "u-dwa", 11), ("Joko Susilo", "17", "u-dwa", 13),
-            ("Kirana Ayu", "18", "u-dwa", 14), ("Laras Sekar", "21", "u-fjn", 15),
-            ("Made Surya", "22", "u-fjn", 16), ("Nadia Putri", "23", "u-fjn", 19),
-            ("Oki Saputra", "24", "u-fjn", 20), ("Putu Arya", "25", "u-fjn", 22),
+            ("Gilang Ramadhan", "14", "u-dwa", 11), ("Hana Safitri", "15", "u-dwa", 12),
+            ("Indra Wijaya", "16", "u-dwa", 13), ("Joko Susilo", "17", "u-dwa", 15),
+            ("Kirana Ayu", "18", "u-dwa", 16), ("Laras Sekar", "21", "u-fjn", 21),
+            ("Made Surya", "22", "u-fjn", 22), ("Nadia Putri", "23", "u-fjn", 24),
+            ("Oki Saputra", "24", "u-fjn", 25), ("Putu Arya", "25", "u-fjn", 26),
         ]
         for name, suffix, asprak_id, seat in students:
             nim = f"1030124400{suffix}"
@@ -90,11 +99,11 @@ class Store:
 
         left = (1 * 3600 + 42 * 60 + 15) * 1000
         self.sessions["ses-1"] = {
-            "id": "ses-1", "course": "Sistem Operasi", "className": "IF-48-INT", "lab": "Lab 3.2",
+            "id": "ses-1", "course": "Sistem Operasi", "className": "IF-48-INT", "lab": "Lab Informatika",
             "startedAt": now + left - 2 * 3600 * 1000, "endsAt": now + left, "active": True,
         }
         self.sessions["ses-2"] = {
-            "id": "ses-2", "course": "Struktur Data", "className": "IF-48-02", "lab": "Lab 3.2",
+            "id": "ses-2", "course": "Struktur Data", "className": "IF-48-02", "lab": "Lab Informatika",
             "startedAt": now + 3 * 3600 * 1000, "endsAt": now + 5 * 3600 * 1000, "active": False,
         }
 
@@ -143,7 +152,7 @@ class Store:
         by_seat = {s["seat"]: s for s in self.students() if s.get("seat")}
         raised = {t["studentId"]: self.enrich(t)["position"] for t in self.waiting()}
         out = []
-        for i in range(1, LAB_ROWS * LAB_COLS + 1):
+        for i in range(1, LAB_SEATS + 1):
             code = seat_code(i)
             pos = seat_pos(code)
             s = by_seat.get(code)
@@ -155,28 +164,25 @@ class Store:
         return out
 
     def generate_seats(self, asprak_id: str) -> int:
-        """Seat one asprak's group in the most compact free block near the assistant desk
-        (front-right corner): fewest rows used first, then the shortest walk."""
+        """Seat one asprak's group together: the run of free seats that spans the fewest
+        columns, then the tightest numbers, then the lowest numbers. Seats 1 and 2 are never used."""
         group = sorted((s for s in self.students() if s.get("asprakId") == asprak_id), key=lambda s: s["nim"])
         if not group:
             raise ApiError(409, "Belum ada praktikan di kelompok ini")
         taken_by_others = sum(1 for s in self.students() if s.get("asprakId") != asprak_id and s.get("seat"))
-        if len(group) > LAB_ROWS * LAB_COLS - taken_by_others:
+        if len(group) > USABLE_SEATS - taken_by_others:
             raise ApiError(409, "Kursi kosong tidak cukup untuk semua praktikan")
         for s in group:
             s["seat"] = None
         taken = {s["seat"] for s in self.students() if s.get("seat")}
-        free = [seat_code(i) for i in range(1, LAB_ROWS * LAB_COLS + 1) if seat_code(i) not in taken]
+        free = [c for c in usable_seat_codes() if c not in taken]
 
-        desk_row, desk_col = 0, LAB_COLS - 1
-        best, best_score = free[: len(group)], float("inf")
+        best, best_score = free[: len(group)], None
         for start in range(0, len(free) - len(group) + 1):
             block = free[start : start + len(group)]
             pos = [seat_pos(c) for c in block]
-            rows = len({p["row"] for p in pos})
-            walk = sum(abs(p["row"] - desk_row) + abs(p["col"] - desk_col) * 0.5 for p in pos)
-            score = rows * 10 + walk
-            if score < best_score:
+            score = (len({p["col"] for p in pos}), pos[-1]["index"] - pos[0]["index"], pos[0]["index"])
+            if best_score is None or score < best_score:
                 best, best_score = block, score
         for s, code in zip(group, best):
             s["seat"] = code
@@ -187,7 +193,7 @@ class Store:
             "present": sum(1 for s in self.students() if s.get("seat")),
             "activeTickets": len(self.waiting()),
             "aspraksOnDuty": len(self.aspraks()),
-            "seatsTotal": LAB_ROWS * LAB_COLS,
+            "seatsTotal": USABLE_SEATS,
         }
 
 

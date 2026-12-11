@@ -1,0 +1,32 @@
+---
+// Layout B · Belah: headline, intro and the two actions on the left; the four portraits as a 2 × 2 grid on the right.
+import Portrait from './Portrait.astro';
+import { TEAM } from './team';
+---
+<section class="flex min-h-[calc(100dvh-72px)] items-center pb-14 pt-8" aria-labelledby="hero-title">
+  <div class="landing-wrap grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
+    <div>
+      <span class="lp-pill" data-enter style="--i:1">Tim kami</span>
+      <h1 id="hero-title" class="mt-5 text-[40px] sm:text-[56px] lg:text-[64px]" data-enter style="--i:2">
+        Empat orang di balik Asprak Queue
+      </h1>
+      <p class="mt-6 max-w-[480px] text-[17px] leading-relaxed text-[color:var(--lp-muted)]" data-enter style="--i:3">
+        Kami membangun antrian bantuan dan denah kursi otomatis untuk praktikum di Lab Informatika Telkom University.
+      </p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-enter style="--i:4">
+        <a href="/login" class="lp-btn lp-btn--primary">Masuk ke sistem</a>
+        <a href="/register" class="lp-btn lp-btn--secondary">Buat akun praktikan</a>
+      </div>
+    </div>
+
+    <ul class="grid grid-cols-2 gap-x-5 gap-y-6" role="list">
+      {TEAM.map((m, i) => (
+        <li class="member" data-enter style={`--i:${5 + i}`}>
+          <Portrait member={m} index={i} sizes="(min-width: 1024px) 250px, 45vw" />
+          <p class="member-name mt-3 text-[16px]">{m.name}</p>
+          {m.role && <p class="member-role mt-0.5">{m.role}</p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

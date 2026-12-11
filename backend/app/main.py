@@ -20,7 +20,7 @@ from .store import ApiError, store
 app = FastAPI(
     title="Asprak Queue & Seat Gen API",
     version="1.0.0",
-    description="Antrian bantuan Asprak dan penempatan kursi otomatis untuk Lab 3.2. Data disimpan in-memory.",
+    description="Antrian bantuan Asprak dan penempatan kursi otomatis untuk praktikum di Lab Informatika Telkom University. Data disimpan in-memory.",
 )
 
 # The Astro dev server (and preview) call this API from another origin.

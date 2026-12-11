@@ -1,43 +1,46 @@
 import type { ReactNode } from 'react';
 import { Wordmark, cx } from '../ui/primitives';
 
-/** A still piece of the product for the side panel: Lab 3.2 with two hands up, and the ticket one student sees. */
-const DEMO: ('e' | 'o' | 'm' | number)[] = [
-  'm', 1, 'e', 'o', 'm', 'e',
-  'm', 'm', 'm', 'o', 'o', 'e',
-  'o', 2, 'm', 'o', 'e', 'e',
-  'e', 'o', 'm', 'e', 'o', 'e',
-];
+/** A still piece of the product for the side panel: the lab's 5 columns of 10 seats with two hands up,
+ *  and the ticket one student sees. Seats 1 and 2 are not used. */
+type PeekSeat = 'off' | 'empty' | 'group' | 'other' | number;
+const PEEK: PeekSeat[] = Array.from({ length: 50 }, (_, i) => {
+  const n = i + 1;
+  if (n <= 2) return 'off';
+  if (n === 4) return 1; // hands up, with their queue number
+  if (n === 8) return 2;
+  if ([3, 5, 7, 9].includes(n)) return 'group';
+  if ((n >= 11 && n <= 16) || (n >= 21 && n <= 26)) return 'other';
+  return 'empty';
+});
 
 function ProductPeek() {
   return (
     <div aria-hidden className="w-full max-w-[400px]">
       <div className="rounded-md bg-surface p-4 text-ink shadow-pop">
-        <div className="mb-3 flex justify-between text-[11.5px] font-semibold text-ink-2">
-          <span>Pintu masuk</span>
-          <span>Meja asisten</span>
-        </div>
-        <div className="grid grid-cols-[repeat(3,1fr)_12px_repeat(3,1fr)] gap-1.5">
-          {DEMO.map((s, i) => {
-            const col = i % 6;
-            return [
-              col === 3 ? <span key={`a${i}`} className="aisle-v" /> : null,
-              <span
-                key={i}
-                className={cx(
-                  'relative aspect-[1.15] rounded-[5px] border',
-                  typeof s === 'number' && 'border-hand-edge bg-hand',
-                  s === 'm' && 'border-brand bg-brand',
-                  s === 'o' && 'border-line-2 bg-stone-soft',
-                  s === 'e' && 'border-dashed border-line-2',
-                )}
-              >
-                {typeof s === 'number' && (
-                  <span className="num absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-ink text-[9px] text-white">{s}</span>
-                )}
-              </span>,
-            ];
-          })}
+        <div className="grid grid-cols-5 gap-2">
+          {Array.from({ length: 5 }, (_, c) => (
+            <div key={c} className="grid gap-1">
+              <span className="pb-0.5 text-center text-[10.5px] font-semibold text-ink-3">Kolom {c + 1}</span>
+              {PEEK.slice(c * 10, c * 10 + 10).map((s, r) => (
+                <span
+                  key={r}
+                  className={cx(
+                    'relative h-[14px] rounded-[3px] border',
+                    typeof s === 'number' && 'border-hand-edge bg-hand',
+                    s === 'group' && 'border-brand bg-brand',
+                    s === 'other' && 'border-line-2 bg-stone-soft',
+                    s === 'empty' && 'border-line-2 bg-surface',
+                    s === 'off' && 'border-line-2 bg-[repeating-linear-gradient(135deg,var(--color-line-2)_0_2px,transparent_2px_4px)]',
+                  )}
+                >
+                  {typeof s === 'number' && (
+                    <span className="num absolute -right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded-full bg-ink text-[9px] text-white">{s}</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
       <div className="ml-auto mt-3 w-[230px] rounded-md bg-surface p-3.5 text-ink shadow-pop">
@@ -68,7 +71,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
 
         <div className="max-w-[460px]">
           <p className="text-[34px] font-bold leading-[1.12] tracking-[-0.025em] xl:text-[38px]">
-            Antrian bantuan dan denah kursi untuk praktikum di Lab 3.2.
+            Antrian bantuan dan denah kursi untuk praktikum Informatika.
           </p>
           <p className="mt-4 max-w-[400px] text-[16px] leading-relaxed text-white/80">
             Praktikan memanggil Asprak dari kursinya. Asprak melihat siapa yang menunggu, urut sesuai waktu panggil.
@@ -78,7 +81,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <p className="text-[13px] text-white/70">24 PC · 4 jalur · antrian FIFO per Asprak</p>
+        <p className="text-[13px] text-white/70">50 kursi · 5 kolom · antrian FIFO per Asprak</p>
       </aside>
 
       <div className="flex flex-col bg-surface px-4 py-6 sm:px-8 lg:justify-center lg:py-10">
