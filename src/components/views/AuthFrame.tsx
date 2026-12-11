@@ -1,4 +1,8 @@
 import type { ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
+
+/** The landing page; the back link and the logos lead here. */
+const HOME = '/landing/a';
 import { Wordmark, cx } from '../ui/primitives';
 
 /** A still piece of the product for the side panel: the lab's 5 columns of 10 seats with two hands up,
@@ -61,7 +65,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)]">
       <aside className="hidden flex-col justify-between bg-brand-deep px-10 py-9 text-white lg:flex xl:px-14">
-        <a href="/" className="flex min-h-11 w-fit items-center gap-3 rounded-sm focus-visible:outline-white" aria-label="Asprak Queue, beranda">
+        <a href={HOME} className="flex min-h-11 w-fit items-center gap-3 rounded-sm focus-visible:outline-white" aria-label="Asprak Queue, beranda">
           <img src="/logo-if.png" alt="" width={44} height={44} className="rounded-sm" />
           <span className="leading-tight">
             <span className="block text-[17px] font-bold">Asprak Queue</span>
@@ -85,10 +89,17 @@ export function AuthFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex flex-col bg-surface px-4 py-6 sm:px-8 lg:justify-center lg:py-10">
-        <a href="/" className="mb-10 flex min-h-11 w-fit items-center rounded-sm lg:hidden" aria-label="Asprak Queue, beranda">
+        <a href={HOME} className="mb-6 flex min-h-11 w-fit items-center rounded-sm lg:hidden" aria-label="Asprak Queue, beranda">
           <Wordmark />
         </a>
         <div id="main" className="mx-auto w-full max-w-[400px]">
+          <a
+            href={HOME}
+            className="group -ml-2 mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-[14px] font-semibold text-ink-2 transition-colors hover:text-brand"
+          >
+            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
+            Kembali ke beranda
+          </a>
           {children}
         </div>
       </div>
