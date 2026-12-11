@@ -124,6 +124,13 @@
   line-height: 1.25;
   color: var(--lp-ink);
 }
+.member-nim {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--lp-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
 .member-role { font-size: 13px; color: var(--lp-muted); }
 
 /* the hero enters once on load: a short rise, staggered by --i */

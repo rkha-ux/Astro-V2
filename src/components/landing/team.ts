@@ -5,6 +5,8 @@
 export interface Member {
   slug: string;
   name: string;
+  /** student ID */
+  nim: string;
   role?: string;
   photo: string;
   /** colour behind the cut-out portrait */
@@ -15,10 +17,10 @@ export interface Member {
 export type ShapeName = 'lobes' | 'arch' | 'drop' | 'scallop';
 
 export const TEAM: Member[] = [
-  { slug: 'jauna', name: 'Jauna At Tijani Mamoko', photo: '/team/jauna.webp', color: '#3e4c95', shape: 'lobes' },
-  { slug: 'zosa', name: 'Muhammad Zosa Romero', photo: '/team/zosa.webp', color: '#ffb072', shape: 'arch' },
-  { slug: 'gavin', name: 'Muhammad Gavin Satrio Prabaswara', photo: '/team/gavin.webp', color: '#f4e07c', shape: 'drop' },
-  { slug: 'rakha', name: 'Rakha Anargya Wibowo', photo: '/team/rakha.webp', color: '#4cc0f0', shape: 'scallop' },
+  { slug: 'jauna', name: 'Jauna At Tijani Mamoko', nim: '103012440002', photo: '/team/jauna.webp', color: '#3e4c95', shape: 'lobes' },
+  { slug: 'zosa', name: 'Muhammad Zosa Romero', nim: '103012440015', photo: '/team/zosa.webp', color: '#ffb072', shape: 'arch' },
+  { slug: 'gavin', name: 'Muhammad Gavin Satrio Prabaswara', nim: '103012440005', photo: '/team/gavin.webp', color: '#f4e07c', shape: 'drop' },
+  { slug: 'rakha', name: 'Rakha Anargya Wibowo', nim: '103012440004', photo: '/team/rakha.webp', color: '#4cc0f0', shape: 'scallop' },
 ];
 
 /**

@@ -24,6 +24,7 @@ import { TEAM } from './team';
         <li class="member" data-enter style={`--i:${5 + i}`}>
           <Portrait member={m} index={i} sizes="(min-width: 1024px) 250px, 45vw" />
           <p class="member-name mt-3 text-[16px]">{m.name}</p>
+          <p class="member-nim">{m.nim}</p>
           {m.role && <p class="member-role mt-0.5">{m.role}</p>}
         </li>
       ))}
