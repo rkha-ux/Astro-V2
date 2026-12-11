@@ -116,7 +116,7 @@ function load(): DB {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORE_KEY) : null;
     if (raw) {
-      memory = JSON.parse(raw) as DB;
+      memory = repairSeed(JSON.parse(raw) as DB);
       return memory;
     }
   } catch {
@@ -125,6 +125,33 @@ function load(): DB {
   if (!memory) memory = seed();
   return memory;
 }
+/**
+ * A browser can hold a store from an older build, or one where a demo account was
+ * edited or deleted. Put the seed accounts back so the demo logins always work;
+ * everything else (registered students, tickets, sessions) is kept.
+ */
+function repairSeed(db: DB): DB {
+  if (!db || typeof db !== 'object' || !db.users || !db.sessions || !db.tickets) return seed();
+  const fresh = seed();
+  let changed = false;
+  for (const [id, u] of Object.entries(fresh.users)) {
+    const cur = db.users[id];
+    if (!cur) {
+      db.users[id] = u;
+      changed = true;
+    } else if (cur.password !== SEED_PASSWORD || cur.nim !== u.nim || cur.role !== u.role) {
+      db.users[id] = { ...cur, nim: u.nim, role: u.role, password: SEED_PASSWORD };
+      changed = true;
+    }
+  }
+  if (!Object.values(db.sessions).length) {
+    db.sessions = fresh.sessions;
+    changed = true;
+  }
+  if (changed) save(db);
+  return db;
+}
+
 function save(db: DB) {
   memory = db;
   try {

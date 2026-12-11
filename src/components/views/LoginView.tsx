@@ -6,6 +6,8 @@ import { Button, Field, Notice, cx } from '../ui/primitives';
 import { AuthFrame } from './AuthFrame';
 
 /** Seed accounts exist in the mock and in the FastAPI backend; set PUBLIC_SHOW_DEMO=false to hide the fill button. */
+/** Same as SEED_PASSWORD in mock-server.ts and the FastAPI seed. */
+const DEMO_PASSWORD = 'praktikum';
 const SHOW_DEMO = import.meta.env.PUBLIC_SHOW_DEMO !== 'false';
 
 const ROLES: { id: Role; label: string; icon: typeof GraduationCap; idLabel: string; placeholder: string; demo: string }[] = [
@@ -54,11 +56,12 @@ export default function LoginView() {
     }
   }
 
-  async function fillDemo() {
-    const { SEED_PASSWORD } = await import('../../lib/mock-server');
+  // Filled at once (no async import), so pressing "Masuk" right after always sends the demo values.
+  function fillDemo() {
     setUserId(r.demo);
-    setPassword(SEED_PASSWORD);
+    setPassword(DEMO_PASSWORD);
     setFieldErr({});
+    setError(null);
   }
 
   return (
