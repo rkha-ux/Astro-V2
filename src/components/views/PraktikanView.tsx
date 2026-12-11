@@ -153,7 +153,10 @@ export default function PraktikanView() {
               <h2 className="text-[16.5px] font-bold">Lokasi duduk</h2>
               {me?.seat && <span className="text-[13.5px] text-ink-2">{seatPos(me.seat).jalur}, urutan ke-{seatPos(me.seat).row + 1}</span>}
             </div>
-            <div className="mt-3">{me ? <PcBadge code={me.seat} tone="brand" size="lg" /> : <Skeleton className="h-11 w-24" />}</div>
+            <div className="mt-3 flex items-center gap-2.5">
+              {me ? <PcBadge code={me.seat} tone="brand" size="lg" /> : <Skeleton className="h-11 w-24" />}
+              {asprak && <AsprakCode code={asprak.nim} size="lg" />}
+            </div>
             <div className="mt-4">
               {me?.seat ? <SeatLocator seat={me.seat} /> : me && <p className="text-[14px] text-ink-3">Kursi belum dibagikan. Tunggu Asprak menjalankan penempatan kursi.</p>}
             </div>
@@ -191,6 +194,7 @@ function ActiveTicket({ ticket, queue, asprakName, onCancel, busy }: { ticket: T
             <span className={cx('num flex h-8 items-center gap-1.5 rounded-xs px-2', q.id === ticket.id ? 'bg-brand text-white' : 'bg-paper-2 text-ink-2')}>
               <span className="font-semibold">#{q.position}</span>
               <span>{q.seat ?? '—'}</span>
+              <span className="text-[11px] font-semibold opacity-80">{q.asprakCode}</span>
               {q.id === ticket.id && <span className="font-sans text-[12.5px] font-semibold">(kamu)</span>}
             </span>
             {i < queue.length - 1 && <ChevronRight className="size-3.5 text-ink-3" aria-hidden />}
@@ -227,6 +231,7 @@ function QueuePanel({ queue, meId, asprakName }: { queue: Ticket[] | null; meId?
             <li key={q.id} className={cx('flex items-center gap-3 px-4 py-3 sm:px-5', mine && 'bg-hand-soft/60')}>
               <span className="num w-8 text-[15px] font-semibold">#{q.position}</span>
               <PcBadge code={q.seat} tone={mine ? 'brand' : 'neutral'} />
+              <AsprakCode code={q.asprakCode} />
               <span className="flex-1 text-[13.5px] text-ink-2">{mine ? <b className="text-ink">Kamu</b> : q.seat ? seatPos(q.seat).jalur : '—'}</span>
               <Elapsed from={q.createdAt} className="text-[12.5px] text-ink-3" />
             </li>
@@ -266,5 +271,18 @@ function SeatLocator({ seat }: { seat: string }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/* The asprak's code (e.g. PAD), so a student knows whose group a seat belongs to. */
+function AsprakCode({ code, size = 'sm' }: { code: string; size?: 'sm' | 'lg' }) {
+  return (
+    <span
+      title={`Kode asprak: ${code}`}
+      aria-label={`Kode asprak ${code}`}
+      className={cx('inline-flex items-center rounded-xs bg-paper-2 font-semibold tracking-wide text-ink-2', size === 'lg' ? 'h-11 px-3 text-[15px]' : 'h-7 px-2 text-[12px]')}
+    >
+      {code}
+    </span>
   );
 }

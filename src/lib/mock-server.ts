@@ -166,6 +166,7 @@ function enrich(db: DB, t: TicketRow): Ticket {
     seat: s?.seat ?? null,
     asprakId: t.asprakId,
     asprakName: a?.name ?? '—',
+    asprakCode: a?.nim ?? '—',
     createdAt: t.createdAt,
     position: mine.findIndex((x) => x.id === t.id) + 1,
   };
@@ -185,7 +186,7 @@ function seats(db: DB): Seat[] {
       col,
       jalur,
       disabled,
-      student: s ? { id: s.id, name: s.name, nim: s.nim, asprakId: s.asprakId ?? null } : null,
+      student: s ? { id: s.id, name: s.name, nim: s.nim, asprakId: s.asprakId ?? null, asprakCode: (s.asprakId && db.users[s.asprakId]?.nim) || null } : null,
       raised: s ? raisedBy.get(s.id) ?? null : null,
     };
   });

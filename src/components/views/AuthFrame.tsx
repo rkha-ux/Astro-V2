@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 
 /** The landing page; the back link and the logos lead here. */
-const HOME = '/landing/a';
+const HOME = '/';
 import { Wordmark, cx } from '../ui/primitives';
 
 /** A still piece of the product for the side panel: the lab's 5 columns of 10 seats with two hands up,

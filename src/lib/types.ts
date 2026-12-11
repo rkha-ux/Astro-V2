@@ -31,6 +31,8 @@ export interface Ticket {
   seat: string | null;
   asprakId: string;
   asprakName: string;
+  /** asprak code, e.g. PAD */
+  asprakCode: string;
   createdAt: number;
   /** 1-based position inside this asprak's FIFO queue */
   position: number;
@@ -41,6 +43,8 @@ export interface SeatStudent {
   name: string;
   nim: string;
   asprakId: string | null;
+  /** code of this student's asprak, e.g. PAD */
+  asprakCode: string | null;
 }
 
 export interface Seat {

@@ -1,14 +1,12 @@
 ---
-import Base from '../layouts/Base.astro';
+// Home: the landing page (layout A · Sejajar). /landing/a shows the same page.
+import Landing from '../layouts/Landing.astro';
+import LandingNav from '../components/landing/LandingNav.astro';
+import Hero from '../components/landing/HeroRow.astro';
 ---
-<Base title="Asprak Queue">
-  <main id="main" class="grid min-h-dvh place-items-center p-6 text-center">
-    <p>Membuka halaman masuk… <a class="underline" href="/login">Masuk</a></p>
+<Landing title="Asprak Queue: antrian praktikum dan denah kursi Lab Informatika">
+  <LandingNav />
+  <main id="main">
+    <Hero />
   </main>
-  <script is:inline>
-    try {
-      const a = JSON.parse(localStorage.getItem('aqsg.auth') || 'null');
-      location.replace(a ? '/dashboard/' + a.user.role : '/login');
-    } catch { location.replace('/login'); }
-  </script>
-</Base>
+</Landing>

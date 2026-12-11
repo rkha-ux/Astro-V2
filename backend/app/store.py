@@ -144,7 +144,7 @@ class Store:
         return {
             "id": t["id"], "studentId": t["studentId"],
             "studentName": s.get("name", "—"), "nim": s.get("nim", "—"), "seat": s.get("seat"),
-            "asprakId": t["asprakId"], "asprakName": a.get("name", "—"),
+            "asprakId": t["asprakId"], "asprakName": a.get("name", "—"), "asprakCode": a.get("nim", "—"),
             "createdAt": t["createdAt"], "position": position,
         }
 
@@ -158,7 +158,7 @@ class Store:
             s = by_seat.get(code)
             out.append({
                 "code": code, **pos,
-                "student": {"id": s["id"], "name": s["name"], "nim": s["nim"], "asprakId": s.get("asprakId")} if s else None,
+                "student": {"id": s["id"], "name": s["name"], "nim": s["nim"], "asprakId": s.get("asprakId"), "asprakCode": (self.users.get(s.get("asprakId") or "") or {}).get("nim")} if s else None,
                 "raised": raised.get(s["id"]) if s else None,
             })
         return out

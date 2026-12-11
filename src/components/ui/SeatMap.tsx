@@ -8,7 +8,8 @@ import { cx } from './primitives';
  *
  * mode "asprak": marigold = hand up in my group (with queue no.), indigo = my students,
  *                grey = another group, white = empty.
- * mode "aslab":  marigold = hand up, indigo = occupied (row shows the group's asprak code), white = empty.
+ * mode "aslab":  marigold = hand up, indigo = occupied, white = empty.
+ * Every occupied seat shows its asprak's code (e.g. PAD) in both modes.
  */
 export function SeatMap({
   seats,
@@ -26,7 +27,7 @@ export function SeatMap({
   onSeatClick?: (seat: Seat) => void;
 }) {
   const columns = Array.from({ length: LAB_COLUMNS }, (_, c) => seats.filter((s) => s.col === c).sort((a, b) => a.index - b.index));
-  const codeOf = (id: string | null) => aspraks.find((a) => a.id === id)?.nim ?? '';
+  const codeOf = (seat: Seat) => seat.student?.asprakCode ?? aspraks.find((a) => a.id === seat.student?.asprakId)?.nim ?? '';
 
   return (
     <div className="grid gap-1.5 sm:gap-2" style={{ gridTemplateColumns: `repeat(${LAB_COLUMNS}, minmax(0,1fr))` }}>
@@ -43,7 +44,7 @@ export function SeatMap({
                   seat={seat}
                   mode={mode}
                   mine={!!seat.student && seat.student.asprakId === asprakId}
-                  groupCode={mode === 'aslab' ? codeOf(seat.student?.asprakId ?? null) : ''}
+                  groupCode={codeOf(seat)}
                   active={highlight === seat.code}
                   onClick={onSeatClick}
                 />
@@ -79,7 +80,7 @@ function SeatRow({ seat, mode, mine, groupCode, active, onClick }: { seat: Seat;
           ? 'praktikan kamu'
           : 'terisi'
         : 'kosong';
-  const label = `${seat.code}${seat.student ? `, ${seat.student.name}` : ''}, ${state}`;
+  const label = `${seat.code}${seat.student ? `, ${seat.student.name}` : ''}${groupCode ? `, asprak ${groupCode}` : ''}, ${state}`;
   const firstName = seat.student?.name.split(' ')[0] ?? '';
 
   return (
@@ -103,10 +104,10 @@ function SeatRow({ seat, mode, mine, groupCode, active, onClick }: { seat: Seat;
         {seat.disabled ? '—' : firstName}
       </span>
       {groupCode && !seat.disabled && (
-        <span className="hidden shrink-0 text-[10px] font-semibold opacity-85 @min-[124px]:inline">{groupCode}</span>
+        <span className="ml-auto shrink-0 rounded-[3px] bg-black/10 px-1 py-0.5 text-[10px] font-semibold tracking-wide">{groupCode}</span>
       )}
       {raised && (
-        <span className="num ml-auto grid size-[18px] shrink-0 place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
+        <span className="num grid size-[18px] shrink-0 place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
           {seat.raised}
         </span>
       )}
